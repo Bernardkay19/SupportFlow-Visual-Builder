@@ -15,6 +15,7 @@ export default function App() {
   const t = useTheme();
   const [mode, setMode] = useState('editor');
   const [selectedNodeId, setSelectedNodeId] = useState(null);
+  const [hoveredConnection, setHoveredConnection] = useState(null); // { sourceId, targetId }
   const [camera, setCamera] = useState({ x: 0, y: 0, zoom: 1 });
   const canvasRef = useRef(null);
   const isPanning = useRef(false);
@@ -99,9 +100,21 @@ export default function App() {
             <div ref={canvasRef} onMouseDown={handleCanvasMouseDown} style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', background: t.canvasBg, cursor: 'default', transition: 'background 0.3s ease' }}>
               <div style={{ position: 'absolute', transformOrigin: '0 0', transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})`, willChange: 'transform' }}>
                 <div className="canvas__grid" style={{ '--grid-dot': t.gridDot }} />
-                <Connectors nodes={nodes} />
+                <Connectors
+                  nodes={nodes}
+                  hoveredConnection={hoveredConnection}
+                  onHoverConnection={setHoveredConnection}
+                />
                 {nodes.map((node) => (
-                  <NodeCard key={node.id} node={node} isSelected={selectedNodeId === node.id} onSelect={handleSelectNode} zoom={camera.zoom} canvasRef={canvasRef} />
+                  <NodeCard
+                    key={node.id}
+                    node={node}
+                    isSelected={selectedNodeId === node.id}
+                    onSelect={handleSelectNode}
+                    zoom={camera.zoom}
+                    canvasRef={canvasRef}
+                    hoveredConnection={hoveredConnection}
+                  />
                 ))}
               </div>
             </div>

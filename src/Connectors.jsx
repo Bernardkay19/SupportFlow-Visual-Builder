@@ -23,7 +23,7 @@ function buildConnection(sx, sy, tx, ty, exitSide) {
     return { path, midX: mid.x, midY: mid.y };
 }
 
-export default function Connectors({ nodes }) {
+export default function Connectors({ nodes, hoveredConnection, onHoverConnection }) {
     const [, setTick] = useState(0);
     const theme = useTheme();
 
@@ -57,7 +57,15 @@ export default function Connectors({ nodes }) {
                     sx = exitRight ? parent.position.x + NODE_WIDTH : parent.position.x;
                 }
                 const { path, midX, midY } = buildConnection(sx, sy, tx, ty, exitRight ? 'right' : 'left');
-                conns.push({ key: `${parent.id}-${opt.nextId}-${optIdx}`, path, label: opt.label, midX, midY });
+                conns.push({
+                    key: `${parent.id}-${opt.nextId}-${optIdx}`,
+                    sourceId: parent.id,
+                    targetId: opt.nextId,
+                    path,
+                    label: opt.label,
+                    midX,
+                    midY
+                });
             });
         });
         return conns;
@@ -66,31 +74,66 @@ export default function Connectors({ nodes }) {
     return (
         <svg style={{ position: 'absolute', top: 0, left: 0, width: 5000, height: 5000, pointerEvents: 'none', zIndex: 0 }}>
             <defs>
-                <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <marker id="arrow-default" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
                     <polygon points="0 0, 8 3, 0 6" fill={theme.connectorArrow} />
                 </marker>
+                <marker id="arrow-hover" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                    <polygon points="0 0, 8 3, 0 6" fill={theme.accentStart} />
+                </marker>
             </defs>
-            {connections.map((conn) => (
-                <g key={conn.key} style={{ pointerEvents: 'auto' }}>
-                    <path d={conn.path} stroke="transparent" strokeWidth="20" fill="none" style={{ cursor: 'pointer' }} />
-                    <path d={conn.path} stroke={theme.connectorLine} strokeWidth="1.5" fill="none" markerEnd="url(#arrow)" />
-                    <foreignObject x={conn.midX - 55} y={conn.midY - 12} width="110" height="24" style={{ overflow: 'visible' }}>
-                        <div style={{ display: 'flex', justifyContent: 'center' }}>
-                            <span style={{
-                                padding: '3px 10px', borderRadius: 6,
-                                fontSize: 10, fontWeight: 600,
-                                background: theme.connectorLabelBg,
-                                border: `1px solid ${theme.border}`,
-                                color: theme.textMuted,
-                                whiteSpace: 'nowrap',
-                                boxShadow: theme.name === 'dark' ? '0 2px 8px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.08)',
-                            }}>
-                                {conn.label}
-                            </span>
-                        </div>
-                    </foreignObject>
-                </g>
-            ))}
+            {connections.map((conn) => {
+                const isHovered = hoveredConnection?.sourceId === conn.sourceId && hoveredConnection?.targetId === conn.targetId;
+
+                return (
+                    <g
+                        key={conn.key}
+                        style={{ pointerEvents: 'auto', cursor: 'pointer' }}
+                        onMouseEnter={() => onHoverConnection?.({ sourceId: conn.sourceId, targetId: conn.targetId })}
+                        onMouseLeave={() => onHoverConnection?.(null)}
+                    >
+                        {/* Invisible thicker path for easier hovering */}
+                        <path d={conn.path} stroke="transparent" strokeWidth="24" fill="none" />
+
+                        {/* Glowing stroke if hovered */}
+                        {isHovered && (
+                            <path
+                                d={conn.path}
+                                stroke={theme.accentStart}
+                                strokeWidth="6"
+                                strokeOpacity="0.2"
+                                fill="none"
+                            />
+                        )}
+
+                        {/* Main line */}
+                        <path
+                            d={conn.path}
+                            stroke={isHovered ? theme.accentStart : theme.connectorLine}
+                            strokeWidth={isHovered ? "2.5" : "1.5"}
+                            fill="none"
+                            markerEnd={`url(#${isHovered ? 'arrow-hover' : 'arrow-default'})`}
+                            style={{ transition: 'stroke 0.2s, stroke-width 0.2s' }}
+                        />
+
+                        <foreignObject x={conn.midX - 55} y={conn.midY - 12} width="110" height="24" style={{ overflow: 'visible' }}>
+                            <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                <span style={{
+                                    padding: '3px 10px', borderRadius: 6,
+                                    fontSize: 10, fontWeight: 600,
+                                    background: isHovered ? theme.accentStart : theme.connectorLabelBg,
+                                    border: `1px solid ${isHovered ? theme.accentStart : theme.border}`,
+                                    color: isHovered ? '#fff' : theme.textMuted,
+                                    whiteSpace: 'nowrap',
+                                    boxShadow: theme.name === 'dark' ? '0 2px 8px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.08)',
+                                    transition: 'all 0.2s',
+                                }}>
+                                    {conn.label}
+                                </span>
+                            </div>
+                        </foreignObject>
+                    </g>
+                );
+            })}
         </svg>
     );
 }
