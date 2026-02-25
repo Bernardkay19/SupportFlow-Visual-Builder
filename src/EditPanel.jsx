@@ -11,10 +11,14 @@ const TYPE_CONFIG = {
 
 export default function EditPanel({ node, onClose }) {
     const [text, setText] = useState(node.text);
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const config = TYPE_CONFIG[node.type] || TYPE_CONFIG.question;
     const t = useTheme();
 
-    useEffect(() => { setText(node.text); }, [node.id, node.text]);
+    useEffect(() => {
+        setText(node.text);
+        setConfirmDelete(false);
+    }, [node.id, node.text]);
 
     const sectionLabel = {
         fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase',
@@ -159,16 +163,51 @@ export default function EditPanel({ node, onClose }) {
                 </div>
 
                 {node.type !== 'start' && (
-                    <button onClick={() => { onClose(); deleteNode(node.id); }} style={{
-                        width: '100%', padding: '14px 0', borderRadius: 16,
-                        fontSize: 14, fontWeight: 700,
-                        background: t.accentDangerBg, color: t.accentDanger,
-                        border: `1px solid ${t.accentDangerBorder}`, cursor: 'pointer',
-                        transition: 'background 0.2s, border-color 0.2s',
-                    }}
-                        onMouseEnter={e => { e.currentTarget.style.background = t.name === 'dark' ? 'rgba(244,63,94,0.2)' : 'rgba(225,29,72,0.12)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.background = t.accentDangerBg; }}
-                    >🗑 Delete Node</button>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                        {confirmDelete && (
+                            <button onClick={() => setConfirmDelete(false)} style={{
+                                flex: 1, padding: '14px 0', borderRadius: 16,
+                                fontSize: 14, fontWeight: 600,
+                                background: 'transparent', color: t.textSecondary,
+                                border: `1px solid ${t.border}`, cursor: 'pointer',
+                                transition: 'all 0.2s',
+                            }}
+                                onMouseEnter={e => { e.currentTarget.style.background = t.surfaceHover; e.currentTarget.style.color = t.text; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = t.textSecondary; }}
+                            >Cancel</button>
+                        )}
+                        <button onClick={() => {
+                            if (confirmDelete) {
+                                onClose();
+                                deleteNode(node.id);
+                            } else {
+                                setConfirmDelete(true);
+                            }
+                        }} style={{
+                            flex: confirmDelete ? 1 : '1 1 100%', padding: '14px 0', borderRadius: 16,
+                            fontSize: 14, fontWeight: 700,
+                            background: confirmDelete ? t.accentDanger : t.accentDangerBg,
+                            color: confirmDelete ? '#fff' : t.accentDanger,
+                            border: `1px solid ${confirmDelete ? 'transparent' : t.accentDangerBorder}`, cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            boxShadow: confirmDelete ? '0 4px 12px rgba(225,29,72,0.3)' : 'none',
+                        }}
+                            onMouseEnter={e => {
+                                if (!confirmDelete) {
+                                    e.currentTarget.style.background = t.name === 'dark' ? 'rgba(244,63,94,0.2)' : 'rgba(225,29,72,0.12)';
+                                } else {
+                                    e.currentTarget.style.filter = 'brightness(1.1)';
+                                }
+                            }}
+                            onMouseLeave={e => {
+                                if (!confirmDelete) {
+                                    e.currentTarget.style.background = t.accentDangerBg;
+                                } else {
+                                    e.currentTarget.style.filter = 'none';
+                                }
+                            }}
+                        >{confirmDelete ? 'Yes, Delete' : '🗑 Delete Node'}</button>
+                    </div>
                 )}
             </div>
         </div>
