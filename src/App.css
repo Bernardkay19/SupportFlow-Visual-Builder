@@ -1,16 +1,16 @@
 /* App.css */
 
-/* Background Grid Pattern */
+/* Background Grid Pattern — uses CSS custom property for theme */
 .canvas__grid {
   position: absolute;
   inset: 0;
-  width: 4000px;
-  height: 4000px;
+  width: 5000px;
+  height: 5000px;
   background-size: 30px 30px;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    radial-gradient(circle, var(--grid-dot, rgba(255, 255, 255, 0.04)) 1px, transparent 1px);
   pointer-events: none;
+  transition: background-image 0.3s;
 }
 
 /* Animations */
